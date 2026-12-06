@@ -1,0 +1,10 @@
+﻿table,rows,cols,id_col,unique_ids,min_date,max_date,unique_days,missing_bench_days,duplicate_rows,zero_price_rows,price_jump_gt_10.5pct,trading_sessions
+futures_daily,197639,13,futures_id,6,2020-01-02,2026-12-04,1682,0,0,65909,0,"position:122509, after_market:75130"
+futures_institutional,11811,11,futures_id,3,2020-01-02,2026-12-04,1682,0,0,0,0,
+index_daily_price,1682,10,stock_id,1,2020-01-02,2026-12-04,1682,0,0,0,0,
+index_total_return,1682,3,stock_id,1,2020-01-02,2026-12-04,1682,0,0,0,0,
+option_daily,3654532,13,option_id,1,2020-01-02,2026-12-04,1682,0,0,2305323,0,"position:1869700, after_market:1784832"
+option_institutional,10092,12,option_id,1,2020-01-02,2026-12-04,1682,0,0,0,0,
+ref_fut_opt_info,1349,3,code,1349,-,-,0,0,0,0,0,
+stock_daily,50,10,stock_id,2,2026-11-02,2026-12-04,25,0,0,0,0,
+stock_institutional,250,5,stock_id,2,2026-11-02,2026-12-04,25,0,0,0,0,

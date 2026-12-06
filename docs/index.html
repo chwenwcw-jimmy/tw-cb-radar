@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f2547" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="台股CB雷達" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>台股 CB ＆ 期權觀察雷達</title>
+  <style>
+    :root {
+      --bg: #0b1324;
+      --surface: #131f38;
+      --surface2: #1b2a4a;
+      --border: #25385e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #2563eb;
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.14);
+      --red: #fb7185;
+      --red-bg: rgba(251, 113, 133, 0.14);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.16);
+      --nav-h: 64px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      overscroll-behavior-y: none;
+    }
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(135deg, #0f2547 0%, #163464 100%);
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand .sub { font-size: 11px; color: #bfdbfe; margin-top: 2px; }
+    .taiex-pill {
+      background: rgba(11, 19, 36, 0.55);
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      border-radius: 10px;
+      padding: 6px 10px;
+      text-align: right;
+      min-width: 110px;
+    }
+    .taiex-pill .lbl { font-size: 10px; color: #93c5fd; }
+    .taiex-pill .val { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .taiex-pill .chg { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 12px calc(var(--nav-h) + var(--safe-b) + 20px);
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Pills & controls */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0 10px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip.active {
+      background: var(--accent2);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .chip .cnt {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .search-box {
+      flex: 1 1 180px;
+      min-width: 0;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.primary { background: var(--accent2); border-color: var(--accent); color: #fff; }
+    select.btn { appearance: none; padding-right: 12px; }
+
+    .filter-drawer {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .filter-drawer.open { display: block; }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .filter-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .f-item label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .f-item input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+    .f-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .f-toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    .result-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 2px 8px;
+    }
+
+    /* CB Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 720px) {
+      .cards { grid-template-columns: repeat(2, 1fr); }
+    }
+    .card {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .card:active { transform: scale(0.99); }
+    .card:hover { border-color: #3b5998; }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .cb-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .cb-code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--accent); font-weight: 700; }
+    .cb-name { font-size: 15px; font-weight: 800; }
+    .cb-ind { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .badge.gold { background: var(--green-bg); color: var(--green); }
+    .badge.warn { background: var(--amber-bg); color: var(--amber); }
+    .badge.bad { background: var(--red-bg); color: var(--red); }
+    .badge.blue { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+
+    .star-btn {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      line-height: 1;
+      padding: 2px 4px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .star-btn.on { color: var(--amber); }
+
+    .metrics-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      background: rgba(11, 19, 36, 0.55);
+      border-radius: 10px;
+      padding: 7px 4px;
+      margin-bottom: 8px;
+    }
+    .m-cell { text-align: center; min-width: 0; }
+    .m-cell .k { font-size: 10px; color: var(--muted); }
+    .m-cell .v { font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .amb { color: var(--amber); }
+
+    .card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Section blocks for Settlement & Guide tabs */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel .hint { font-size: 11.5px; color: var(--muted); margin: -4px 0 10px; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 640px) {
+      .kpi-row { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi-box {
+      background: rgba(11, 19, 36, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .kpi-box .k { font-size: 11px; color: var(--muted); }
+    .kpi-box .v { font-size: 17px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi-box .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      text-align: right;
+    }
+    th { color: var(--muted); font-weight: 700; font-size: 11px; background: rgba(11,19,36,0.4); }
+    th:first-child, td:first-child { text-align: left; }
+
+    .calc-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .calc-bar input {
+      width: 120px;
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      color: #fff;
+      padding: 7px 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .seg button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--accent2); color: #fff; }
+
+    /* Modal Bottom Sheet */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.75);
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 16px 16px calc(22px + var(--safe-b));
+    }
+    @media (min-width: 680px) {
+      .modal-backdrop { align-items: center; }
+      .sheet { border-radius: 16px; max-height: 84vh; }
+    }
+    .sheet-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .close-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 520px) {
+      .kv-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .kv {
+      background: rgba(11, 19, 36, 0.55);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .kv .k { font-size: 10.5px; color: var(--muted); }
+    .kv .v { font-size: 13.5px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .val-bar-box {
+      background: rgba(11, 19, 36, 0.55);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .bar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; }
+    .bar-lbl { width: 76px; color: var(--muted); flex-shrink: 0; }
+    .bar-track { flex: 1; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-num { width: 52px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .memo-area {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 9px 10px;
+      font-size: 13px;
+      min-height: 60px;
+      resize: vertical;
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(15, 25, 48, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: var(--safe-b);
+      height: calc(var(--nav-h) + var(--safe-b));
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--accent); }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+    .guide-list { padding-left: 18px; margin: 6px 0; }
+    .guide-list li { margin-bottom: 6px; font-size: 13px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>台股 CB ＆ 期權雷達</h1>
+    <div class="sub" id="metaSub">載入資料中...</div>
+  </div>
+  <div class="taiex-pill">
+    <div class="lbl">TAIEX 加權指數</div>
+    <div class="val" id="hdrTaiex">--</div>
+    <div class="chg" id="hdrSpread">--</div>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: CB SCREENER -->
+  <section id="view-cb" class="view active">
+    <div class="chips" id="presetChips"></div>
+
+    <div class="toolbar">
+      <input id="searchInput" class="search-box" type="search" placeholder="搜尋代號、名稱或產業（如 68901、華新科）" />
+      <select id="sortSelect" class="btn" aria-label="排序">
+        <option value="default">預設排序</option>
+        <option value="fin_score">財務分 ↓</option>
+        <option value="discount_pct">折價% ↓</option>
+        <option value="ytm_pct">到期YTM ↓</option>
+        <option value="mkt_price_asc">市價 ↑</option>
+        <option value="vol_5d">5日量 ↓</option>
+        <option value="ocf_ytd_m">營業現金流 ↓</option>
+      </select>
+      <button id="toggleFilterBtn" class="btn">篩選 ⚙</button>
+    </div>
+
+    <div id="filterDrawer" class="filter-drawer">
+      <div class="filter-grid">
+        <div class="f-item">
+          <label>市價上限 (≤)</label>
+          <input id="fMaxPrice" type="number" step="1" placeholder="如 100" />
+        </div>
+        <div class="f-item">
+          <label>最低折價% (≥)</label>
+          <input id="fMinDisc" type="number" step="1" placeholder="如 2" />
+        </div>
+        <div class="f-item">
+          <label>最低到期YTM% (≥)</label>
+          <input id="fMinYtm" type="number" step="0.5" placeholder="如 2" />
+        </div>
+        <div class="f-item">
+          <label>最低5日量 (張)</label>
+          <input id="fMinVol" type="number" step="5" placeholder="如 10" />
+        </div>
+      </div>
+      <div class="f-toggles">
+        <label><input type="checkbox" id="fOcfPos" /> 只看 2026 Q1-Q3 營業現金流 &gt; 0</label>
+        <label><input type="checkbox" id="fNoLockup" /> 排除閉鎖期</label>
+        <label><input type="checkbox" id="fActiveOnly" checked /> 僅有效流通標的</label>
+        <button id="resetFilterBtn" class="btn" style="margin-left:auto;">重設條件</button>
+      </div>
+    </div>
+
+    <div class="result-meta">
+      <span id="resultCount">共 0 檔</span>
+      <span>點卡片看理論價拆解與完整財報</span>
+    </div>
+
+    <div id="cbCards" class="cards"></div>
+  </section>
+
+  <!-- TAB 2: WATCHLIST -->
+  <section id="view-watch" class="view">
+    <div class="panel">
+      <h2>
+        <span>我的自選追蹤清單</span>
+        <button id="clearWatchBtn" class="btn" style="font-size:11px;padding:5px 9px;">清空自選</button>
+      </h2>
+      <div class="hint">自選與個人筆記儲存在你這台手機瀏覽器中（不會遺失），點擊星星 ★ 即可加入或移除。</div>
+      <div id="watchKpis" class="kpi-row"></div>
+    </div>
+    <div id="watchCards" class="cards"></div>
+  </section>
+
+  <!-- TAB 3: OPTIONS & SETTLEMENT -->
+  <section id="view-opt" class="view">
+    <div class="panel">
+      <h2>近期結算倒數與籌碼速覽</h2>
+      <div id="optKpis" class="kpi-row"></div>
+      <div class="tbl-wrap">
+        <table id="instTable">
+          <thead>
+            <tr><th>商品 / 法人</th><th>當日淨交易</th><th>未平倉淨口數</th><th>參考日</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2026 結算日 σ 價差履約價試算器</h2>
+      <div class="hint">輸入當下台指點數，依據 2026 真實結算日波動率即時換算各倍數標準差與建議 Bull Put Spread 區間。</div>
+      <div class="calc-bar">
+        <label style="font-size:12px;color:var(--muted);">基準點數：</label>
+        <input id="calcSpot" type="number" step="50" value="40963" />
+        <div class="seg" id="calcModeSeg">
+          <button data-mode="1dte" class="active">1DTE (1σ=2.29%)</button>
+          <button data-mode="0dte">0DTE (1σ=1.86%)</button>
+        </div>
+      </div>
+      <div id="calcAdvice" style="background:var(--green-bg);border:1px solid rgba(52,211,153,0.3);border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:10px;"></div>
+      <div class="tbl-wrap">
+        <table id="calcTable">
+          <thead>
+            <tr><th>倍數</th><th>變動點數</th><th>Bull Put 賣腳</th><th>建議保護腳(-300)</th><th>Bear Call 賣腳</th><th>建議保護腳(+300)</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2026 結算日波動統計（1σ / 2σ / 3σ）</h2>
+      <div class="tbl-wrap">
+        <table id="volTable">
+          <thead>
+            <tr><th>類別</th><th>天數</th><th>日內振幅均值</th><th>0DTE 1σ</th><th>1DTE 1σ</th><th>1DTE 2σ</th><th>下殺P95</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2026 真實 TXO 價差單回測（單組已扣 3 點成本）</h2>
+      <div class="tbl-wrap">
+        <table id="btTable">
+          <thead>
+            <tr><th>策略</th><th>距離</th><th>寬度</th><th>收點</th><th>勝率</th><th>平均淨利</th><th>全年淨利</th><th>ROC</th><th>PF</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2026 年月合約結算日行事曆</h2>
+      <div class="tbl-wrap">
+        <table id="calTable">
+          <thead>
+            <tr><th>合約</th><th>規則日</th><th>實際/預計結算日</th><th>狀態</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: MODEL & PWA GUIDE -->
+  <section id="view-guide" class="view">
+    <div class="panel">
+      <h2>📱 如何加入手機主畫面（像原生 App）</h2>
+      <ul class="guide-list">
+        <li><b>iPhone (Safari)</b>：用 Safari 開啟本網址 → 點底部中間「<b>分享</b>」圖示 → 往下滑選「<b>加入主畫面</b>」→ 點右上角「新增」，桌面就會出現「台股CB雷達」App 圖示。</li>
+        <li><b>Android (Chrome)</b>：用 Chrome 開啟本網址 → 點右上角「<b>⋮</b>」選單 → 選「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」。</li>
+        <li><b>每日自動更新</b>：設定好 GitHub Actions 後，每個交易日 15:30 會自動抓取櫃買中心最新 CB 價格並更新此網頁，打開即最新。</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>🧮 CB 理論價計算方式</h2>
+      <ul class="guide-list">
+        <li><b>模型</b>：Tsiveriotis-Fernandes CRR 100 步二項樹，拆解為「股權（預期轉股，以無風險利率 <b>1.50%</b> 折現）」＋「債權（預期還本或賣回，以 <b>1.50% + 2.00% = 3.50%</b> 折現）」，同步計算保守版 4.50%。</li>
+        <li><b>波動率 σ</b>：標的股 250 日真實歷史年化波動率，限縮於 <b>15%～70%</b> 防止極端飆股灌水。</li>
+        <li><b>條款完整納入</b>：轉換價、轉換起日（閉鎖期內不可提前轉股）、到期日、賣回日與賣回價。</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>🛡 「財務良好＋營業現金流為正」篩選門檻</h2>
+      <ul class="guide-list">
+        <li>市價 <b>&lt; 100</b>、流通餘額 ≥ 5,000 萬、剩餘年期 ≥ 0.25 年、排除交換債／已公告贖回或下櫃標的。</li>
+        <li>2026 Q1–Q3 累計 <b>EPS &gt; 0</b>、<b>本業營業利益率 ≥ 3%</b>、<b>保留盈餘 &gt; 0</b>。</li>
+        <li>2026 Q1–Q3 累計 <b>營業現金流（OCF）&gt; 0</b>（剃除帳面賺錢但現金流出之標的）。</li>
+        <li><b>負債比 &lt; 55%</b>、<b>流動比率 ≥ 150%</b>、<b>公司淨值 ≥ CB 流通餘額 3 倍</b>。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<!-- DETAIL MODAL -->
+<div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="sheet" id="detailSheet"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="cb"><span class="ico">📊</span><span>CB 觀察</span></button>
+  <button class="nav-btn" data-tab="watch"><span class="ico">⭐</span><span>我的自選</span></button>
+  <button class="nav-btn" data-tab="opt"><span class="ico">📅</span><span>期權結算</span></button>
+  <button class="nav-btn" data-tab="guide"><span class="ico">📘</span><span>模型說明</span></button>
+</nav>
+
+<script>
+const WATCH_KEY = 'tw_cb_radar_watchlist_v1';
+const MEMO_KEY = 'tw_cb_radar_memos_v1';
+
+let DATA = null;
+let currentPreset = 'golden';
+let calcMode = '1dte';
+let watchlist = new Set(JSON.parse(localStorage.getItem(WATCH_KEY) || '[]'));
+let memos = JSON.parse(localStorage.getItem(MEMO_KEY) || '{}');
+
+function saveWatch() {
+  localStorage.setItem(WATCH_KEY, JSON.stringify([...watchlist]));
+}
+function saveMemos() {
+  localStorage.setItem(MEMO_KEY, JSON.stringify(memos));
+}
+
+function fmt(v, d = 2, suf = '', plus = false) {
+  if (v === null || v === undefined || Number.isNaN(v)) return '-';
+  const n = Number(v);
+  const s = n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return (plus && n > 0 ? '+' : '') + s + suf;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function roundToStep(x, step) {
+  return Math.round(x / step) * step;
+}
+
+function renderHeader() {
+  const m = DATA.meta;
+  document.getElementById('metaSub').textContent = `資料日 ${m.as_of_date} ｜ 共 ${m.counts.total} 檔 CB`;
+  document.getElementById('hdrTaiex').textContent = fmt(m.taiex_close, 2);
+  const sp = m.taiex_spread;
+  const el = document.getElementById('hdrSpread');
+  el.textContent = fmt(sp, 2, '', true);
+  el.style.color = sp >= 0 ? 'var(--red)' : 'var(--green)'; // Taiwan convention for index: up=red, down=green
+}
+
+function renderPresetChips() {
+  const c = DATA.meta.counts;
+  const presets = [
+    { id: 'golden', label: '黃金交集', count: c.golden },
+    { id: 's2', label: '低於100財佳', count: c.s2 },
+    { id: 's1_good', label: '折價財佳(≥65)', count: DATA.cbs.filter(x => x.is_s1 && (x.fin_score || 0) >= 65 && (x.vol_5d || 0) >= 10).length },
+    { id: 's1', label: '低於理論價', count: c.s1 },
+    { id: 'ocf_drop', label: 'OCF為負剔除', count: c.ocf_dropped },
+    { id: 'all', label: '全市場', count: c.total },
+  ];
+  const box = document.getElementById('presetChips');
+  box.innerHTML = presets.map(p =>
+    `<button class="chip ${p.id === currentPreset ? 'active' : ''}" data-preset="${p.id}">${p.label}<span class="cnt">${p.count}</span></button>`
+  ).join('');
+  box.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentPreset = btn.dataset.preset;
+      renderPresetChips();
+      renderCbList();
+    });
+  });
+}
+
+function getFilteredCbs() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const maxP = parseFloat(document.getElementById('fMaxPrice').value);
+  const minDisc = parseFloat(document.getElementById('fMinDisc').value);
+  const minYtm = parseFloat(document.getElementById('fMinYtm').value);
+  const minVol = parseFloat(document.getElementById('fMinVol').value);
+  const ocfPos = document.getElementById('fOcfPos').checked;
+  const noLock = document.getElementById('fNoLockup').checked;
+  const activeOnly = document.getElementById('fActiveOnly').checked;
+
+  let list = DATA.cbs.filter(x => {
+    if (currentPreset === 'golden' && !x.is_golden) return false;
+    if (currentPreset === 's2' && !x.is_s2) return false;
+    if (currentPreset === 's1_good' && !(x.is_s1 && (x.fin_score || 0) >= 65 && (x.vol_5d || 0) >= 10)) return false;
+    if (currentPreset === 's1' && !x.is_s1) return false;
+    if (currentPreset === 'ocf_drop' && !x.is_ocf_dropped) return false;
+    if (currentPreset === 'all' && activeOnly && !x.is_clean_active) return false;
+
+    if (q) {
+      const hay = `${x.cb_id} ${x.cb_name} ${x.stock_id} ${x.industry || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (!Number.isNaN(maxP) && (x.mkt_price === null || x.mkt_price > maxP)) return false;
+    if (!Number.isNaN(minDisc) && (x.discount_pct === null || x.discount_pct < minDisc)) return false;
+    if (!Number.isNaN(minYtm) && (x.ytm_pct === null || x.ytm_pct < minYtm)) return false;
+    if (!Number.isNaN(minVol) && (x.vol_5d === null || x.vol_5d < minVol)) return false;
+    if (ocfPos && !(x.ocf_ytd_m !== null && x.ocf_ytd_m > 0)) return false;
+    if (noLock && x.in_lockup === 1) return false;
+    return true;
+  });
+
+  const sortBy = document.getElementById('sortSelect').value;
+  const numOr = (v, fb) => (v === null || v === undefined ? fb : v);
+  if (sortBy === 'fin_score') list.sort((a, b) => numOr(b.fin_score, -1) - numOr(a.fin_score, -1));
+  else if (sortBy === 'discount_pct') list.sort((a, b) => numOr(b.discount_pct, -999) - numOr(a.discount_pct, -999));
+  else if (sortBy === 'ytm_pct') list.sort((a, b) => numOr(b.ytm_pct, -999) - numOr(a.ytm_pct, -999));
+  else if (sortBy === 'mkt_price_asc') list.sort((a, b) => numOr(a.mkt_price, 9999) - numOr(b.mkt_price, 9999));
+  else if (sortBy === 'vol_5d') list.sort((a, b) => numOr(b.vol_5d, -1) - numOr(a.vol_5d, -1));
+  else if (sortBy === 'ocf_ytd_m') list.sort((a, b) => numOr(b.ocf_ytd_m, -1e9) - numOr(a.ocf_ytd_m, -1e9));
+  return list;
+}
+
+function buildCbCardHtml(x) {
+  const isStar = watchlist.has(x.cb_id);
+  const badges = [];
+  if (x.is_golden) badges.push('<span class="badge gold">黃金交集</span>');
+  else if (x.is_s2) badges.push('<span class="badge blue">低於100財佳</span>');
+  if (x.in_lockup) badges.push('<span class="badge warn">閉鎖期</span>');
+  if (x.ocf_ytd_m !== null && x.ocf_ytd_m < 0) badges.push('<span class="badge bad">OCF負</span>');
+
+  const discCls = x.discount_pct >= 10 ? 'pos' : (x.discount_pct < 0 ? 'neg' : '');
+  const ytmCls = x.ytm_pct >= 4 ? 'pos' : (x.ytm_pct < 0 ? 'neg' : '');
+  const scoreCls = (x.fin_score || 0) >= 80 ? 'pos' : ((x.fin_score || 0) < 40 ? 'neg' : '');
+  const ocfTxt = x.ocf_ytd_m !== null ? `OCF ${fmt(x.ocf_ytd_m, 0, 'M', true)}` : 'OCF -';
+  const cashTxt = x.cash_to_cb_bal !== null ? `現金 ${fmt(x.cash_to_cb_bal, 1, 'x')}` : `淨值 ${fmt(x.equity_to_cb_bal, 1, 'x')}`;
+  const memo = memos[x.cb_id];
+
+  return `
+    <article class="card" data-cbid="${esc(x.cb_id)}">
+      <div class="card-top">
+        <div>
+          <div class="cb-title">
+            <span class="cb-code">${esc(x.cb_id)}</span>
+            <span class="cb-name">${esc(x.cb_name)}</span>
+            ${badges.join('')}
+          </div>
+          <div class="cb-ind">${esc(x.industry || '-')} ｜ 剩 ${fmt(x.years_to_mat, 2, '年')} ｜ 5日量 ${fmt(x.vol_5d, 0, '張')}</div>
+        </div>
+        <button class="star-btn ${isStar ? 'on' : ''}" data-star="${esc(x.cb_id)}" aria-label="自選">${isStar ? '★' : '☆'}</button>
+      </div>
+      <div class="metrics-4">
+        <div class="m-cell">
+          <div class="k">市價 / 理論</div>
+          <div class="v">${fmt(x.mkt_price, 2)} <span style="font-size:10.5px;color:var(--muted);font-weight:500;">/${fmt(x.theo_price, 1)}</span></div>
+        </div>
+        <div class="m-cell">
+          <div class="k">理論折價</div>
+          <div class="v ${discCls}">${fmt(x.discount_pct, 1, '%')}</div>
+        </div>
+        <div class="m-cell">
+          <div class="k">到期 YTM</div>
+          <div class="v ${ytmCls}">${fmt(x.ytm_pct, 2, '%')}</div>
+        </div>
+        <div class="m-cell">
+          <div class="k">財務分</div>
+          <div class="v ${scoreCls}">${fmt(x.fin_score, 0)}</div>
+        </div>
+      </div>
+      <div class="card-foot">
+        <span>EPS ${fmt(x.eps_q1q3, 2)} ｜ 負債 ${fmt(x.debt_ratio_pct, 1, '%')} ｜ ${ocfTxt} ｜ ${cashTxt}</span>
+        <span>溢價 ${fmt(x.conv_premium_pct, 1, '%')}</span>
+      </div>
+      ${memo ? `<div style="margin-top:6px;font-size:11.5px;color:var(--amber);background:var(--amber-bg);padding:4px 8px;border-radius:6px;">📝 ${esc(memo)}</div>` : ''}
+    </article>
+  `;
+}
+
+function bindCardEvents(container) {
+  container.querySelectorAll('[data-star]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.star;
+      if (watchlist.has(id)) watchlist.delete(id);
+      else watchlist.add(id);
+      saveWatch();
+      renderCbList();
+      renderWatchlist();
+    });
+  });
+  container.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => openDetail(card.dataset.cbid));
+  });
+}
+
+function renderCbList() {
+  const list = getFilteredCbs();
+  document.getElementById('resultCount').textContent = `符合條件：${list.length} 檔`;
+  const box = document.getElementById('cbCards');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty-state">沒有符合目前條件的標的，試試放寬篩選條件或切換頁籤。</div>';
+    return;
+  }
+  box.innerHTML = list.slice(0, 120).map(buildCbCardHtml).join('');
+  bindCardEvents(box);
+}
+
+function renderWatchlist() {
+  const list = DATA.cbs.filter(x => watchlist.has(x.cb_id));
+  const kpiBox = document.getElementById('watchKpis');
+  const avgP = list.length ? list.reduce((s, x) => s + (x.mkt_price || 0), 0) / list.length : null;
+  const avgDisc = list.length ? list.reduce((s, x) => s + (x.discount_pct || 0), 0) / list.length : null;
+  const avgYtm = list.length ? list.reduce((s, x) => s + (x.ytm_pct || 0), 0) / list.length : null;
+  kpiBox.innerHTML = `
+    <div class="kpi-box"><div class="k">追蹤檔數</div><div class="v">${list.length} 檔</div></div>
+    <div class="kpi-box"><div class="k">平均市價</div><div class="v">${fmt(avgP, 2)}</div></div>
+    <div class="kpi-box"><div class="k">平均折價</div><div class="v pos">${fmt(avgDisc, 1, '%')}</div></div>
+    <div class="kpi-box"><div class="k">平均 YTM</div><div class="v pos">${fmt(avgYtm, 2, '%')}</div></div>
+  `;
+  const box = document.getElementById('watchCards');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty-state">尚未加入自選標的。<br/>回到「CB 觀察」點擊任一卡片右上角的 ☆ 即可加入追蹤！</div>';
+    return;
+  }
+  box.innerHTML = list.map(buildCbCardHtml).join('');
+  bindCardEvents(box);
+}
+
+function openDetail(cbId) {
+  const x = DATA.cbs.find(item => item.cb_id === cbId);
+  if (!x) return;
+  const maxBar = Math.max(x.mkt_price || 100, x.theo_price || 100, x.bond_floor || 100, x.parity || 0, 110);
+  const pctW = (v) => Math.min(100, Math.max(4, ((v || 0) / maxBar) * 100)).toFixed(1);
+  const isStar = watchlist.has(x.cb_id);
+
+  const sheet = document.getElementById('detailSheet');
+  sheet.innerHTML = `
+    <div class="sheet-hdr">
+      <div>
+        <div class="cb-title">
+          <span class="cb-code">${esc(x.cb_id)}</span>
+          <span style="font-size:18px;font-weight:800;">${esc(x.cb_name)}</span>
+          ${x.in_lockup ? '<span class="badge warn">閉鎖期</span>' : '<span class="badge gold">已可轉換</span>'}
+        </div>
+        <div class="cb-ind">標的股 ${esc(x.stock_id)}（${esc(x.market || '-')}・${esc(x.industry || '-')}）｜ 到期日 ${esc(x.maturity_date || '-')}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="modalStarBtn" class="btn ${isStar ? 'primary' : ''}">${isStar ? '★ 已自選' : '☆ 加自選'}</button>
+        <button id="closeModalBtn" class="close-btn" aria-label="關閉">×</button>
+      </div>
+    </div>
+
+    <div class="val-bar-box">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#cbd5e1;">估值視覺化對比（理論折價 ${fmt(x.discount_pct, 2, '%')} / 保守折價 ${fmt(x.discount_strict_pct, 2, '%')}）</div>
+      <div class="bar-row"><span class="bar-lbl">目前市價</span><div class="bar-track"><div class="bar-fill" style="width:${pctW(x.mkt_price)}%;background:#38bdf8;"></div></div><span class="bar-num">${fmt(x.mkt_price, 2)}</span></div>
+      <div class="bar-row"><span class="bar-lbl">理論價(基準)</span><div class="bar-track"><div class="bar-fill" style="width:${pctW(x.theo_price)}%;background:#34d399;"></div></div><span class="bar-num pos">${fmt(x.theo_price, 2)}</span></div>
+      <div class="bar-row"><span class="bar-lbl">純債底</span><div class="bar-track"><div class="bar-fill" style="width:${pctW(x.bond_floor)}%;background:#818cf8;"></div></div><span class="bar-num">${fmt(x.bond_floor, 2)}</span></div>
+      <div class="bar-row"><span class="bar-lbl">轉換價值</span><div class="bar-track"><div class="bar-fill" style="width:${pctW(x.parity)}%;background:#fbbf24;"></div></div><span class="bar-num">${fmt(x.parity, 2)}</span></div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">交易與轉換條款</div>
+    <div class="kv-grid">
+      <div class="kv"><div class="k">標的股價 / 轉換價</div><div class="v">${fmt(x.stock_price, 2)} / ${fmt(x.conv_price, 2)}</div></div>
+      <div class="kv"><div class="k">轉換溢價率</div><div class="v">${fmt(x.conv_premium_pct, 2, '%')}</div></div>
+      <div class="kv"><div class="k">到期殖利率 (YTM)</div><div class="v ${x.ytm_pct >= 4 ? 'pos' : ''}">${fmt(x.ytm_pct, 2, '%')}</div></div>
+      <div class="kv"><div class="k">轉換起日</div><div class="v">${esc(x.conv_start_date || '-')}</div></div>
+      <div class="kv"><div class="k">波動率 (採用/原始)</div><div class="v">${fmt(x.vol_used_pct, 1, '%')} / ${fmt(x.hv_250d_pct, 1, '%')}</div></div>
+      <div class="kv"><div class="k">流通餘額 / 5日量</div><div class="v">${fmt(x.rem_bal_m, 0, 'M')} / ${fmt(x.vol_5d, 0, '張')}</div></div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">2026 Q3 財務健檢與現金流（評分 ${fmt(x.fin_score, 0)} / 100）</div>
+    <div class="kv-grid">
+      <div class="kv"><div class="k">Q1–Q3 EPS</div><div class="v">${fmt(x.eps_q1q3, 2, ' 元')}</div></div>
+      <div class="kv"><div class="k">營業利益率 / 年化ROE</div><div class="v">${fmt(x.op_margin_pct, 1, '%')} / ${fmt(x.roe_ann_pct, 1, '%')}</div></div>
+      <div class="kv"><div class="k">負債比 / 流動比</div><div class="v">${fmt(x.debt_ratio_pct, 1, '%')} / ${fmt(x.current_ratio_pct, 0, '%')}</div></div>
+      <div class="kv"><div class="k">Q1–Q3 營業現金流</div><div class="v ${x.ocf_ytd_m > 0 ? 'pos' : (x.ocf_ytd_m < 0 ? 'neg' : '')}">${fmt(x.ocf_ytd_m, 1, ' M', true)}</div></div>
+      <div class="kv"><div class="k">Q1–Q3 自由現金流</div><div class="v">${fmt(x.fcf_ytd_m, 1, ' M', true)}</div></div>
+      <div class="kv"><div class="k">現金 / 淨值覆蓋 CB</div><div class="v">${fmt(x.cash_to_cb_bal, 2, 'x')} / ${fmt(x.equity_to_cb_bal, 1, 'x')}</div></div>
+      <div class="kv"><div class="k">10月營收 YoY</div><div class="v">${fmt(x.rev_oct_yoy_pct, 1, '%', true)}</div></div>
+      <div class="kv"><div class="k">累計營收 YoY</div><div class="v">${fmt(x.rev_ytd_yoy_pct, 1, '%', true)}</div></div>
+      <div class="kv"><div class="k">賣回價 / 賣回迄日</div><div class="v">${x.put_price > 0 ? fmt(x.put_price, 2) + ' (' + esc(x.put_end_date) + ')' : '無'}</div></div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">個人觀察筆記（存於本機）</div>
+    <textarea id="memoInput" class="memo-area" placeholder="輸入目標進場價、支撐位或觀察重點...">${esc(memos[x.cb_id] || '')}</textarea>
+  `;
+
+  document.getElementById('detailModal').classList.add('open');
+  document.getElementById('closeModalBtn').addEventListener('click', closeDetail);
+  document.getElementById('modalStarBtn').addEventListener('click', () => {
+    if (watchlist.has(x.cb_id)) watchlist.delete(x.cb_id);
+    else watchlist.add(x.cb_id);
+    saveWatch();
+    renderCbList();
+    renderWatchlist();
+    openDetail(x.cb_id);
+  });
+  document.getElementById('memoInput').addEventListener('input', (e) => {
+    const val = e.target.value.trim();
+    if (val) memos[x.cb_id] = val;
+    else delete memos[x.cb_id];
+    saveMemos();
+    renderCbList();
+    renderWatchlist();
+  });
+}
+
+function closeDetail() {
+  document.getElementById('detailModal').classList.remove('open');
+}
+
+function renderOptionsDashboard() {
+  const m = DATA.market;
+  const nextM = m.upcoming_settlements.find(x => x.contract_type === 'monthly');
+  const nextAny = m.upcoming_settlements[0];
+  const today = new Date(DATA.meta.market_date + 'T00:00:00');
+  const daysUntil = (iso) => Math.max(0, Math.round((new Date(iso + 'T00:00:00') - today) / 86400000));
+
+  const foreignTx = m.tx_inst.find(x => x.investor === '外資');
+  document.getElementById('optKpis').innerHTML = `
+    <div class="kpi-box">
+      <div class="k">下次月結算 (${nextM ? nextM.contract_date : '-'})</div>
+      <div class="v">${nextM ? nextM.settlement_date : '-'}</div>
+      <div class="s">距基準日 ${nextM ? daysUntil(nextM.settlement_date) : '-'} 天</div>
+    </div>
+    <div class="kpi-box">
+      <div class="k">最近結算 (${nextAny ? nextAny.contract_date : '-'})</div>
+      <div class="v">${nextAny ? nextAny.settlement_date : '-'}</div>
+      <div class="s">${nextAny ? nextAny.contract_type : ''}</div>
+    </div>
+    <div class="kpi-box">
+      <div class="k">外資大台淨未平倉</div>
+      <div class="v ${(foreignTx?.net_oi || 0) >= 0 ? 'pos' : 'neg'}">${fmt(foreignTx?.net_oi, 0, ' 口', true)}</div>
+      <div class="s">資料日 ${m.tx_inst_date}</div>
+    </div>
+    <div class="kpi-box">
+      <div class="k">2026 結算日 1σ (1DTE)</div>
+      <div class="v amb">±2.29%</div>
+      <div class="s">≈ ±${fmt(DATA.meta.taiex_close * 0.0229, 0)} 點</div>
+    </div>
+  `;
+
+  // Inst table
+  const instRows = [
+    ...m.tx_inst.map(r => `<tr><td>TX 大台・${esc(r.investor)}</td><td class="${r.net_deal >= 0 ? 'pos' : 'neg'}">${fmt(r.net_deal, 0, '', true)}</td><td class="${r.net_oi >= 0 ? 'pos' : 'neg'}">${fmt(r.net_oi, 0, '', true)}</td><td>${m.tx_inst_date}</td></tr>`),
+    ...m.txo_inst.filter(r => r.investor === '外資' || r.investor === '自營商').map(r => `<tr><td>TXO ${esc(r.call_put)}・${esc(r.investor)}</td><td>-</td><td class="${r.net_oi >= 0 ? 'pos' : 'neg'}">${fmt(r.net_oi, 0, '', true)}</td><td>${m.txo_inst_date}</td></tr>`),
+  ];
+  document.querySelector('#instTable tbody').innerHTML = instRows.join('');
+
+  // Vol table
+  document.querySelector('#volTable tbody').innerHTML = m.vol_summary_2026.map(r => `
+    <tr>
+      <td>${esc(r.label)}</td>
+      <td>${r.n}</td>
+      <td>${fmt(r.hl_mean_pts, 0)} (${fmt(r.hl_mean_pct, 2, '%')})</td>
+      <td>${fmt(r.co_1s_pts, 0)} (${fmt(r.co_1s_pct, 2, '%')})</td>
+      <td><b>${fmt(r.cc_1s_pts, 0)}</b> (${fmt(r.cc_1s_pct, 2, '%')})</td>
+      <td>${fmt(r.cc_1s_pts * 2, 0)}</td>
+      <td class="neg">-${fmt(r.ol_p95_pts, 0)}</td>
+    </tr>
+  `).join('');
+
+  // Backtest table
+  document.querySelector('#btTable tbody').innerHTML = m.spread_backtest_2026.map(r => `
+    <tr>
+      <td>${esc(r.strategy)}</td>
+      <td>${r.dist}</td>
+      <td>${r.width}</td>
+      <td>${fmt(r.cred, 1)}</td>
+      <td>${fmt(r.win, 1, '%')}</td>
+      <td class="${r.avg_net >= 0 ? 'pos' : 'neg'}">${fmt(r.avg_net, 1, '', true)}</td>
+      <td class="${r.tot_net >= 0 ? 'pos' : 'neg'}">${fmt(r.tot_net, 0, '', true)}</td>
+      <td class="${r.roc >= 0 ? 'pos' : 'neg'}">${fmt(r.roc, 1, '%', true)}</td>
+      <td>${fmt(r.pf, 2)}</td>
+    </tr>
+  `).join('');
+
+  // Calendar table
+  document.querySelector('#calTable tbody').innerHTML = m.monthly_2026.map(r => `
+    <tr>
+      <td class="cb-code">${r.contract_date}</td>
+      <td>${r.scheduled_date}</td>
+      <td><b>${r.settlement_date}</b> ${r.is_postponed ? '<span class="badge warn">順延</span>' : ''}</td>
+      <td>${r.is_settled ? '<span class="badge blue">已結算</span>' : '<span class="badge gold">即將結算</span>'}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('calcSpot').value = Math.round(DATA.meta.taiex_close);
+  renderStrikeCalc();
+}
+
+function renderStrikeCalc() {
+  const spot = parseFloat(document.getElementById('calcSpot').value) || DATA.meta.taiex_close;
+  const s1Pct = calcMode === '1dte' ? 0.0229 : 0.0186;
+  const mults = [0.25, 0.50, 0.75, 1.00, 1.50, 2.00];
+  const step = spot >= 20000 ? 100 : 50;
+
+  const bp25 = roundToStep(spot * (1 - s1Pct * 0.25), step);
+  const bp50 = roundToStep(spot * (1 - s1Pct * 0.50), step);
+  document.getElementById('calcAdvice').innerHTML =
+    `<b>2026 實測最佳區間（${calcMode.toUpperCase()} Bull Put Spread）</b>：賣出腳建議落在 <b>${bp50.toLocaleString()} ～ ${bp25.toLocaleString()} Put</b>（0.25σ~0.50σ），往下 200~300 點買進保護腳，目標淨收寬度 25%~30%（W=300 收 ≥80 點），優先挑月結算／週三週選。`;
+
+  document.querySelector('#calcTable tbody').innerHTML = mults.map(k => {
+    const pts = Math.round(spot * s1Pct * k);
+    const putS = roundToStep(spot - pts, step);
+    const callS = roundToStep(spot + pts, step);
+    const hi = (k === 0.25 || k === 0.50) ? 'style="background:rgba(52,211,153,0.08);"' : '';
+    return `
+      <tr ${hi}>
+        <td><b>${k.toFixed(2)}σ</b></td>
+        <td>±${pts.toLocaleString()}</td>
+        <td class="pos"><b>${putS.toLocaleString()}</b></td>
+        <td>${(putS - 300).toLocaleString()}</td>
+        <td class="neg"><b>${callS.toLocaleString()}</b></td>
+        <td>${(callS + 300).toLocaleString()}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function init() {
+  try {
+    const res = await fetch('./data/dashboard_data.json', { cache: 'no-store' });
+    DATA = await res.json();
+    renderHeader();
+    renderPresetChips();
+    renderCbList();
+    renderWatchlist();
+    renderOptionsDashboard();
+  } catch (err) {
+    document.getElementById('cbCards').innerHTML = `<div class="empty-state">資料載入失敗：${esc(err.message)}</div>`;
+  }
+
+  // Event listeners
+  ['searchInput', 'fMaxPrice', 'fMinDisc', 'fMinYtm', 'fMinVol'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderCbList);
+  });
+  ['sortSelect', 'fOcfPos', 'fNoLockup', 'fActiveOnly'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderCbList);
+  });
+  document.getElementById('toggleFilterBtn').addEventListener('click', () => {
+    document.getElementById('filterDrawer').classList.toggle('open');
+  });
+  document.getElementById('resetFilterBtn').addEventListener('click', () => {
+    ['searchInput', 'fMaxPrice', 'fMinDisc', 'fMinYtm', 'fMinVol'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fOcfPos').checked = false;
+    document.getElementById('fNoLockup').checked = false;
+    document.getElementById('fActiveOnly').checked = true;
+    document.getElementById('sortSelect').value = 'default';
+    renderCbList();
+  });
+  document.getElementById('clearWatchBtn').addEventListener('click', () => {
+    if (watchlist.size && confirm('確定清空全部自選標的？')) {
+      watchlist.clear();
+      saveWatch();
+      renderCbList();
+      renderWatchlist();
+    }
+  });
+  document.getElementById('detailModal').addEventListener('click', (e) => {
+    if (e.target.id === 'detailModal') closeDetail();
+  });
+  document.getElementById('calcSpot').addEventListener('input', renderStrikeCalc);
+  document.querySelectorAll('#calcModeSeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      calcMode = btn.dataset.mode;
+      document.querySelectorAll('#calcModeSeg button').forEach(b => b.classList.toggle('active', b === btn));
+      renderStrikeCalc();
+    });
+  });
+
+  // Bottom tabs
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+init();
+</script>
+</body>
+</html>

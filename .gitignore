@@ -1,0 +1,11 @@
+# Exclude large local databases and raw caches (>100MB breaks GitHub push)
+*.db
+*.db-wal
+*.db-shm
+options/TXO_daily.csv
+cb/raw_*/
+.cache_*/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store

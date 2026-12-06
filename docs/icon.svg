@@ -1,13 +1,98 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f2547"/>
-      <stop offset="100%" stop-color="#1e4682"/>
+    <!-- Full-bleed frosted pearl / warm alabaster background -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F4F7FC"/>
+      <stop offset="100%" stop-color="#E4ECF7"/>
     </linearGradient>
+    <radialGradient id="topHighlight" cx="28%" cy="16%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="goldGlow" cx="74%" cy="27%" r="34%">
+      <stop offset="0%" stop-color="#F6BE4F" stop-opacity="0.26"/>
+      <stop offset="55%" stop-color="#E5A22E" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#E5A22E" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Sculptural midnight-navy ribbon gradient -->
+    <linearGradient id="navyMain" x1="12%" y1="82%" x2="84%" y2="20%">
+      <stop offset="0%" stop-color="#081A3B"/>
+      <stop offset="50%" stop-color="#133369"/>
+      <stop offset="100%" stop-color="#23539D"/>
+    </linearGradient>
+
+    <!-- Soft vertical fade under curve -->
+    <linearGradient id="areaFade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1C4689" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#1C4689" stop-opacity="0.00"/>
+    </linearGradient>
+
+    <!-- Faceted champagne amber-gold gradients -->
+    <linearGradient id="goldLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE69B"/>
+      <stop offset="55%" stop-color="#F0B53F"/>
+      <stop offset="100%" stop-color="#D48E1B"/>
+    </linearGradient>
+    <linearGradient id="goldDeep" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E29E26"/>
+      <stop offset="100%" stop-color="#B06B0B"/>
+    </linearGradient>
+
+    <filter id="navyShadow" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#091D42" flood-opacity="0.20"/>
+    </filter>
+    <filter id="goldShadow" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#B5700E" flood-opacity="0.32"/>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <path d="M96 346 L192 254 L268 298 L412 152" fill="none" stroke="#34d399" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="412" cy="152" r="24" fill="#34d399"/>
-  <text x="96" y="160" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="88" font-weight="800">CB</text>
-  <text x="96" y="424" fill="#93c5fd" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="700">TW RADAR</text>
+
+  <!-- Full-bleed square canvas -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+  <rect width="1024" height="1024" fill="url(#topHighlight)"/>
+  <rect width="1024" height="1024" fill="url(#goldGlow)"/>
+
+  <!-- Clean geometric radar compass ring (high-craft minimalist strokes) -->
+  <g fill="none">
+    <circle cx="512" cy="512" r="356" stroke="#0F2854" stroke-opacity="0.09" stroke-width="6"/>
+    <!-- Bold architectural partial arcs -->
+    <path d="M 192 356 A 356 356 0 0 1 612 170" stroke="#153770" stroke-opacity="0.30" stroke-width="14" stroke-linecap="round"/>
+    <path d="M 832 668 A 356 356 0 0 1 404 851" stroke="#DF9B24" stroke-opacity="0.48" stroke-width="14" stroke-linecap="round"/>
+  </g>
+
+  <!-- Silky vertical fade beneath the curve (no harsh edges) -->
+  <path d="M 218 696 L 406 696 C 538 696, 618 606, 700 412 L 700 696 Z" fill="url(#areaFade)"/>
+
+  <!-- Main sculptural deep-navy CB Convexity Curve (Bond Floor -> Asymmetric Upside) -->
+  <g filter="url(#navyShadow)">
+    <path d="M 222 694 L 402 694 C 534 694, 612 602, 694 402"
+          fill="none"
+          stroke="url(#navyMain)"
+          stroke-width="84"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+  </g>
+
+  <!-- Subtle studio rim highlight along upper edge of curve -->
+  <path d="M 228 678 L 402 678 C 520 678, 594 594, 676 404"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-opacity="0.22"
+        stroke-width="12"
+        stroke-linecap="round"/>
+
+  <!-- Precision white/navy anchor dot on the left bond-floor end -->
+  <circle cx="222" cy="694" r="24" fill="#FFFFFF"/>
+
+  <!-- Faceted Champagne-Gold Apex Diamond Beacon (clean separation & bold presence) -->
+  <g filter="url(#goldShadow)" transform="translate(752 272)">
+    <circle cx="0" cy="0" r="112" fill="none" stroke="#E5A22B" stroke-opacity="0.32" stroke-width="8"/>
+    <!-- Top-left bright gold facet -->
+    <polygon points="0,-92 -82,0 0,92 0,0" fill="url(#goldLight)"/>
+    <!-- Bottom-right rich gold facet -->
+    <polygon points="0,-92 82,0 0,92 0,0" fill="url(#goldDeep)"/>
+    <!-- Inner luminous diamond core -->
+    <polygon points="0,-40 -34,0 0,40 34,0" fill="#FFF9E6" fill-opacity="0.65"/>
+  </g>
 </svg>

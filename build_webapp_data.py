@@ -44,6 +44,8 @@ def main() -> None:
     s1_ids = set(pd.read_csv(cb_dir / "cb_screen1_below_theoretical.csv", dtype={"cb_id": str})["cb_id"])
     s2_ids = set(pd.read_csv(cb_dir / "cb_screen2_below_100_healthy.csv", dtype={"cb_id": str})["cb_id"])
     golden_ids = set(pd.read_csv(cb_dir / "cb_golden_both_screens.csv", dtype={"cb_id": str})["cb_id"])
+    cbas_path = cb_dir / "cb_screen3_cbas_undervalued.csv"
+    cbas_cheap_ids = set(pd.read_csv(cbas_path, dtype={"cb_id": str})["cb_id"]) if cbas_path.exists() else set()
 
     # Identify OCF-negative dropped CBs
     old_s2_ids = set(
@@ -74,6 +76,11 @@ def main() -> None:
         "debt_ratio_pct", "current_ratio_pct", "equity_to_cb_bal",
         "ocf_ytd_m", "fcf_ytd_m", "cash_end_m", "cash_to_cb_bal",
         "rev_oct_yoy_pct", "rev_ytd_yoy_pct", "fin_score", "is_clean_active",
+        "cbas_years", "cbas_strike_par", "cbas_swap_rate_pct", "cbas_bond_floor",
+        "cbas_raw_premium", "cbas_mkt_price", "cbas_below_bond_floor",
+        "cbas_theo_base", "cbas_theo_cons", "cbas_vol_cons_pct",
+        "cbas_disc_pts", "cbas_disc_pct", "cbas_disc_cons_pct",
+        "cbas_iv_pct", "cbas_iv_hv_ratio", "cbas_leverage", "cbas_breakeven_pct",
     ]
 
     cbs = []
@@ -84,6 +91,7 @@ def main() -> None:
         rec["is_s2"] = 1 if cid in s2_ids else 0
         rec["is_golden"] = 1 if cid in golden_ids else 0
         rec["is_ocf_dropped"] = 1 if cid in dropped_ocf_ids else 0
+        rec["is_cbas_cheap"] = 1 if cid in cbas_cheap_ids else 0
         cbs.append(rec)
 
     # Sort default order: golden first, then fin_score desc, discount desc
@@ -248,6 +256,7 @@ def main() -> None:
                 "s2": len(s2_ids),
                 "golden": len(golden_ids),
                 "ocf_dropped": len(dropped_ocf_ids),
+                "cbas_cheap": len(cbas_cheap_ids),
             },
         },
         "cbs": cbs,

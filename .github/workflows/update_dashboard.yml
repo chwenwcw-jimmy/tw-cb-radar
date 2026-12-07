@@ -2,8 +2,9 @@ name: Daily Update CB & Options Radar
 
 on:
   schedule:
-    # Mon-Fri 15:30 Taiwan time (UTC+8 = 07:30 UTC)
-    - cron: "30 7 * * 1-5"
+    # Mon-Fri 16:00 & 18:30 Taiwan time (UTC+8 = 08:00 & 10:30 UTC)
+    - cron: "0 8 * * 1-5"
+    - cron: "30 10 * * 1-5"
   workflow_dispatch:
 
 permissions:

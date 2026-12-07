@@ -165,6 +165,9 @@ def main() -> int:
     fetch_ocf_for_candidates(base / "cb", raw_dir, latest)
     run_analyzer_for_date(base, raw_dir, latest)
 
+    # Pass 3: compute CBAS theoretical prices, IV, and undervalued screen
+    subprocess.run([sys.executable, str(base / "analyze_cbas_screening.py")], check=True)
+
     # Update TAIEX / TX / TXO inst CSVs
     incremental_update_market_csvs(base)
 

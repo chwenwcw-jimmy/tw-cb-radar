@@ -46,6 +46,8 @@ def main() -> None:
     golden_ids = set(pd.read_csv(cb_dir / "cb_golden_both_screens.csv", dtype={"cb_id": str})["cb_id"])
     cbas_path = cb_dir / "cb_screen3_cbas_undervalued.csv"
     cbas_cheap_ids = set(pd.read_csv(cbas_path, dtype={"cb_id": str})["cb_id"]) if cbas_path.exists() else set()
+    atm_path = cb_dir / "cb_screen4_atm_undervalued.csv"
+    atm_cheap_ids = set(pd.read_csv(atm_path, dtype={"cb_id": str})["cb_id"]) if atm_path.exists() else set()
 
     # Identify OCF-negative dropped CBs
     old_s2_ids = set(
@@ -81,6 +83,7 @@ def main() -> None:
         "cbas_theo_base", "cbas_theo_cons", "cbas_vol_cons_pct",
         "cbas_disc_pts", "cbas_disc_pct", "cbas_disc_cons_pct",
         "cbas_iv_pct", "cbas_iv_hv_ratio", "cbas_leverage", "cbas_breakeven_pct",
+        "atm_dist_pct", "is_atm_band",
     ]
 
     cbs = []
@@ -92,6 +95,7 @@ def main() -> None:
         rec["is_golden"] = 1 if cid in golden_ids else 0
         rec["is_ocf_dropped"] = 1 if cid in dropped_ocf_ids else 0
         rec["is_cbas_cheap"] = 1 if cid in cbas_cheap_ids else 0
+        rec["is_atm_cheap"] = 1 if cid in atm_cheap_ids else 0
         cbs.append(rec)
 
     # Sort default order: golden first, then fin_score desc, discount desc
@@ -257,6 +261,7 @@ def main() -> None:
                 "golden": len(golden_ids),
                 "ocf_dropped": len(dropped_ocf_ids),
                 "cbas_cheap": len(cbas_cheap_ids),
+                "atm_cheap": len(atm_cheap_ids),
             },
         },
         "cbs": cbs,

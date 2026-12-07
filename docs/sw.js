@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tw-cb-radar-v3';
+const CACHE_NAME = 'tw-cb-radar-v4';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

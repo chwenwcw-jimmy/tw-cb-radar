@@ -292,8 +292,26 @@ def run_cbas_analysis(base: Path) -> None:
         & (df["cbas_disc_pct"] >= 15.0)
     ].sort_values(["cbas_disc_cons_pct"], ascending=False).reset_index(drop=True)
 
+    # Screen 4: Near At-The-Money (ATM) Undervalued CB / CBAS (Parity 80 ~ 120, i.e., stock within ±20% of conv_price)
+    df["atm_dist_pct"] = (df["parity"] - 100.0).round(2)
+    df["is_atm_band"] = ((df["parity"] >= 80.0) & (df["parity"] <= 120.0)).astype(int)
+    df.to_csv(cb_all_path, index=False, encoding="utf-8-sig")
+
+    atm_screen = df[
+        (df["is_clean_active"] == 1)
+        & (df["parity"] >= 80.0)
+        & (df["parity"] <= 120.0)
+        & (df["cbas_years"] >= 0.5)
+        & (df["fin_score"] >= 60.0)
+        & (df["eps_q1q3"] > 0)
+        & (df["debt_ratio_pct"] < 60.0)
+        & (df["vol_5d"] >= 10)
+        & (df["cbas_disc_cons_pct"] >= 5.0)
+    ].sort_values(["cbas_disc_cons_pct", "discount_pct"], ascending=[False, False]).reset_index(drop=True)
+
     cbas_screen.to_csv(cb_dir / "cb_screen3_cbas_undervalued.csv", index=False, encoding="utf-8-sig")
     cbas_screen_all.to_csv(cb_dir / "cb_screen3_cbas_undervalued_all.csv", index=False, encoding="utf-8-sig")
+    atm_screen.to_csv(cb_dir / "cb_screen4_atm_undervalued.csv", index=False, encoding="utf-8-sig")
 
     # Update SQLite snapshot if db exists
     db_path = base / "taiwan_market.db"
@@ -326,6 +344,15 @@ def run_cbas_analysis(base: Path) -> None:
     ]
     print(f"\n=== Ultra-Clean Actionable CBAS (已過閉鎖期 + CBAS<=20元 + 無負OCF): {len(clean_now)} CBs ===")
     print(clean_now[cols].head(15).to_string(index=False))
+
+    atm_cols = [
+        "cb_id", "cb_name", "mkt_price", "parity", "conv_premium_pct",
+        "cbas_mkt_price", "cbas_theo_cons", "cbas_disc_cons_pct",
+        "cbas_iv_pct", "vol_used_pct", "cbas_leverage", "cbas_breakeven_pct",
+        "cbas_years", "in_lockup", "vol_5d", "ocf_ytd_m", "fin_score",
+    ]
+    print(f"\n=== Screen 4: Near-ATM (Parity 80~120) Undervalued CB/CBAS: {len(atm_screen)} CBs ===")
+    print(atm_screen[atm_cols].to_string(index=False))
 
 
 if __name__ == "__main__":
